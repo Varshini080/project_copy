@@ -9,6 +9,7 @@ const Navbar: React.FC = () => (
       <Link to="/resume" className="hover:text-indigo-600">Resume Analysis</Link>
       <Link to="/quiz" className="hover:text-indigo-600">Daily Quiz</Link>
       <Link to="/learning-path" className="hover:text-indigo-600">Learning Path</Link>
+      <Link to="/questions" className="hover:text-indigo-600">Questions</Link>
     </div>
   </nav>
 );

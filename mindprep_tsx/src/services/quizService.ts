@@ -1,8 +1,23 @@
 // quizService.ts
 import axios from 'axios';
 
+// Define interfaces
+export interface IQuizQuestion {
+  _id: string;
+  question: string;
+  options: string[] | {
+    id: string;
+    text: string;
+  }[];
+  correctAnswer?: string;
+  topic: string;
+  difficulty: string;
+  explanation?: string;
+}
 // Define the base URL for API requests
-const API_BASE_URL = 'http://localhost:3000';
+const API_BASE_URL = import.meta.env.PROD
+  ? (import.meta.env.VITE_API_BASE_URL || '')
+  : 'http://localhost:3000';
 
 // Configure axios with the base URL
 const api = axios.create({
@@ -26,19 +41,52 @@ api.interceptors.request.use(
   }
 );
 
-// Define interfaces
-export interface IQuizQuestion {
-  _id: string;
-  question: string;
-  options: {
-    id: string;
-    text: string;
-  }[];
-  correctAnswer: string;
-  topic: string;
-  difficulty: string;
-  explanation: string;
-}
+// Service functions
+export const quizService = {
+  // Get all available subjects
+  getSubjects: async () => {
+    try {
+      const response = await api.get('/api/subjects');
+      return response.data.subjects;
+    } catch (error) {
+      console.error('Error fetching subjects:', error);
+      throw error;
+    }
+  },
+
+  // Get questions by subject
+  getQuestionsBySubject: async (subject: string) => {
+    try {
+      const response = await api.get(`/api/questions/all?subject=${encodeURIComponent(subject)}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching questions for ${subject}:`, error);
+      throw error;
+    }
+  },
+
+  // Submit quiz results
+  submitQuizResults: async (quizResult: QuizResult) => {
+    try {
+      const response = await api.post('/api/questions/results', quizResult);
+      return response.data;
+    } catch (error) {
+      console.error('Error submitting quiz results:', error);
+      throw error;
+    }
+  },
+
+  // Get user quiz history
+  getUserQuizHistory: async (userId: string) => {
+    try {
+      const response = await api.get(`/api/questions/results/${userId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching quiz history:', error);
+      throw error;
+    }
+  }
+};
 
 export interface Quiz {
   _id: string;
@@ -75,23 +123,26 @@ export interface QuizResult {
  */
 export const getQuizzesByCompany = async (subject: string): Promise<Quiz> => {
   try {
-    // Fetch questions from the backend API
-    const response = await api.get(`/v1/quiz/subject?subject=${encodeURIComponent(subject)}`);
-    
+    // Fetch questions from the backend API (route expects path param)
+    const response = await api.get(`/v1/quiz/${encodeURIComponent(subject)}`);
+
     // Transform the response to match the expected Quiz interface
     const questions = response.data.map((q: any) => ({
       _id: q._id,
-      question: q.text,
-      options: [
-        { id: "a", text: q.options[0] },
-        { id: "b", text: q.options[1] },
-        { id: "c", text: q.options[2] },
-        { id: "d", text: q.options[3] }
-      ],
-      correctAnswer: q.correctOption,
+      question: q.question, // backend uses 'question'
+      options: Array.isArray(q.options)
+        ? [
+            { id: "a", text: q.options[0] ?? "" },
+            { id: "b", text: q.options[1] ?? "" },
+            { id: "c", text: q.options[2] ?? "" },
+            { id: "d", text: q.options[3] ?? "" }
+          ]
+        : [],
+      // correctAnswer is not provided by API on purpose; validation is server-side
+      correctAnswer: "",
       topic: subject,
       difficulty: q.difficulty || "Medium",
-      explanation: q.explanation || "Explanation not available"
+      explanation: q.explanation || ""
     }));
     
     // Create a Quiz object
@@ -191,3 +242,4 @@ export const getQuizHistory = async (): Promise<QuizResult[]> => {
     throw error;
   }
 };
+

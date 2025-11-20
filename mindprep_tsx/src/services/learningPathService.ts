@@ -48,16 +48,94 @@ export const getUserLearningPath = async (): Promise<LearningPathData> => {
 
 /**
  * Generate a learning path based on quiz results
- * @param quizResultId The ID of the quiz result to base the learning path on
+ * @param subject The subject of the quiz
+ * @param weakTopics Array of topics the user performed poorly on
  * @returns Promise with learning path data
  */
-export const generateLearningPath = async (quizResultId: string): Promise<LearningPathData> => {
+export const generateLearningPath = async (subject?: string, weakTopics?: string[]): Promise<LearningPathData> => {
   try {
-    const response = await axios.post(`${API_BASE_URL}/learning-path/generate`, { quizResultId });
-    return response.data;
+    // If subject and weakTopics are provided, use them to generate a learning path
+    if (subject && weakTopics && weakTopics.length > 0) {
+      // Store the weak topics in localStorage for persistence
+      localStorage.setItem('weakTopics', JSON.stringify({
+        subject,
+        topics: weakTopics,
+        timestamp: new Date().toISOString()
+      }));
+      
+      // Create topic performance data from weak topics
+      const weakAreas: TopicPerformance[] = weakTopics.map(topic => ({
+        topic,
+        score: 40 // Default low score for weak areas
+      }));
+      
+      // Create strong areas (topics not in weak areas)
+      const allTopics = ['Data Structures', 'Algorithms', 'Operating Systems', 'DBMS', 'Computer Networks'];
+      const strongAreas: TopicPerformance[] = allTopics
+        .filter(topic => !weakTopics.includes(topic))
+        .map(topic => ({
+          topic,
+          score: 80 // Default high score for strong areas
+        }));
+      
+      // Build steps emphasizing weak topics first
+      const steps: LearningStep[] = weakAreas.map((area, idx) => ({
+        _id: `dyn-weak-${idx}`,
+        title: `${area.topic} Fundamentals`,
+        description: `Strengthen core concepts in ${area.topic} based on your recent performance`,
+        completed: false,
+        progress: 20,
+        level: 'Beginner',
+        estimatedTimeInDays: 10,
+        topics: [area.topic],
+        strength: area.score,
+      }));
+      
+      // Add reinforcement steps for strong topics
+      strongAreas.forEach((area, idx) => {
+        steps.push({
+          _id: `dyn-strong-${idx}`,
+          title: `${area.topic} Advanced Practice`,
+          description: `Maintain momentum in ${area.topic} with challenging exercises`,
+          completed: false,
+          progress: 60,
+          level: 'Intermediate',
+          estimatedTimeInDays: 5,
+          topics: [area.topic],
+          strength: area.score,
+        });
+      });
+      
+      const recommendedTopics = weakAreas.map(w => `Revise ${w.topic} key patterns`);
+      const nextMilestone = weakAreas[0]
+        ? `Complete ${weakAreas[0].topic} Fundamentals`
+        : 'Continue your learning journey';
+      
+      return {
+        steps,
+        weakAreas,
+        strongAreas,
+        recommendedTopics,
+        nextMilestone,
+      };
+    }
+    
+    // Try to get stored weak topics from localStorage
+    const storedWeakTopicsRaw = localStorage.getItem('weakTopics');
+    if (storedWeakTopicsRaw) {
+      const storedData = JSON.parse(storedWeakTopicsRaw);
+      if (storedData.topics && storedData.topics.length > 0) {
+        // Recursively call with the stored data
+        return generateLearningPath(storedData.subject, storedData.topics);
+      }
+    }
+    
+    // Fallback to mock data if no weak topics are available
+    return getMockLearningPathData();
   } catch (error) {
     console.error('Error generating learning path:', error);
-    throw new Error('Failed to generate learning path');
+    // Fallback to mock data on any failure
+    return getMockLearningPathData();
   }
 };
 

@@ -44,7 +44,7 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ dashboardData, setCurrent
           </p>
           <div className="flex justify-center space-x-4">
             <button 
-              onClick={() => setCurrentPage('resume')}
+              onClick={() => window.location.href = '/resume'}
               className="bg-white text-indigo-600 px-8 py-3 rounded-lg font-semibold hover:bg-indigo-50 transition duration-300 shadow-lg"
             >
               Analyze Resume

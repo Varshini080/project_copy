@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import ResumeAnalysis from "./pages/ResumeAnalysis";
 import QuizPage from "./pages/QuizPage";
 import LearningPathPage from "./pages/LearningPathPage";
+import QuestionsPage from "./pages/QuestionsPage";
 const ModulePage = React.lazy(() => import("./pages/ModulePage"));
 import SignIn from "./pages/Signin";
 import SignUp from "./pages/Signup";
@@ -92,6 +93,7 @@ const App: React.FC = () => {
     }
   />
   <Route path="/module/:stepId" element={<React.Suspense fallback={<div>Loading...</div>}><ModulePage /></React.Suspense>} />
+  <Route path="/questions" element={<QuestionsPage />} />
 </Routes>
     </Router>
   );

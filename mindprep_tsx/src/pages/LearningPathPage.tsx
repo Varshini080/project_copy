@@ -53,13 +53,34 @@ const LearningPathPage: React.FC = () => {
       try {
         setLoading(true);
         
-        // For production, use the actual API call
-        // const data = await getUserLearningPath();
+        // Check if we have weak topics in localStorage
+        const weakTopicsData = localStorage.getItem('weakTopics');
         
-        // For demo purposes, we'll use mock data from our service
+        if (weakTopicsData) {
+          try {
+            const { subject, topics } = JSON.parse(weakTopicsData);
+            
+            // Generate a dynamic learning path based on weak topics
+            const dynamicData = await generateLearningPath(subject, topics);
+            
+            // Set state with dynamic data
+            setSteps(dynamicData.steps);
+            setWeakAreas(dynamicData.weakAreas);
+            setStrongAreas(dynamicData.strongAreas);
+            setRecommendedTopics(dynamicData.recommendedTopics);
+            setNextMilestone(dynamicData.nextMilestone);
+            setLoading(false);
+            return;
+          } catch (genError) {
+            console.error('Error generating dynamic learning path:', genError);
+            // Fall back to mock data if generation fails
+          }
+        }
+        
+        // Fallback to mock data if no weak topics or generation fails
         const mockData: LearningPathData = getMockLearningPathData();
         
-        // Set state with response data
+        // Set state with mock data
         setSteps(mockData.steps);
         setWeakAreas(mockData.weakAreas);
         setStrongAreas(mockData.strongAreas);
